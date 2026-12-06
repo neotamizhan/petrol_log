@@ -1,7 +1,7 @@
 # Vehicle Logbook – Technical Architecture
 
-> **Last updated:** 2026-06-21
-> **Version:** 1.0.0+3
+> **Last updated:** 2026-12-05
+> **Version:** 1.0.0+13
 > **Stack:** Flutter (Dart 3.0+) · Provider · SharedPreferences
 
 ---
@@ -432,7 +432,7 @@ For the newest schedule record, odometer and date are evaluated independently. T
 | Platform | Status | Build Command |
 |---|---|---|
 | Android | Supported | `flutter build apk --release` |
-| iOS | Supported (pending bundle ID) | `flutter build ipa --release --no-codesign` |
+| iOS | Supported (iOS 15.0+, `com.siddhu.petrollog`) | `flutter build ipa --release` |
 | macOS | Supported | `flutter build macos --release` |
 | Web | Supported | `flutter build web --release` |
 | GitHub Pages product site | Supported | Static site served from `docs/` |
@@ -525,8 +525,8 @@ petrol_log/
 │   └── utils/
 ├── assets/                             # App icons and branding
 ├── tools/
-│   └── generate_app_store_assets.py    # App Store screenshot generator
-├── output/app_store/                   # Generated store assets
+│   └── generate_app_store_assets.py    # Icon and launch image generator
+├── output/app_store/                   # Icons, simulator screenshots, listing text
 ├── android/ ios/ macos/ web/           # Platform-specific native config
 ├── docs/
 │   ├── index.html                      # GitHub Pages product landing page
@@ -552,6 +552,7 @@ petrol_log/
 
 | Date | Version | Change |
 |---|---|---|
+| 2026-12-05 | 1.0.0+13 | App Store release prep: iOS minimum raised to 15.0 (required by Xcode 27.2), light-mode status bar fix in `AppTheme`, mock screenshots replaced by real simulator captures, screenshot and listing generation removed from the asset script. |
 | 2026-06-21 | 1.0.0+3 | Added per-fill pricing: `FillRecord.pricePerLiter` (nullable), an editable Price/litre field on the Log screen (defaulted from the last fill), `getFuelPriceForRecord` now prefers the per-fill price, and `_migrateFillRecordPrices` freezes legacy volumes. Kills the recurring "edit price in Settings" tax and stops price edits rewriting historical volumes. |
 | 2026-06-21 | 1.0.0+3 | Surfaced this month's spend on the Home care panel (replacing the log-entry count). |
 | 2026-06-21 | 1.0.0+3 | Unified the fuel and maintenance entry screens into one `LogEntryScreen` (Fuel/Service toggle, create/edit, smart defaults); removed the three old entry screens (11→9 screens); added `lastFuelTypeIdForVehicle`/`lastServiceTypeForVehicle` provider helpers. |

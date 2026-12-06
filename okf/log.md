@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-05
+* **Update**: App Store release prep (1.0.0+13) — the [platform build matrix](/reference/platform-build-matrix.md) now records the iOS 15.0 minimum and the registered bundle ID.
+
 ## 2026-06-21
 * **Update**: Added per-fill pricing — [FillRecord](/models/fill-record.md) gains a nullable `pricePerLiter`, the [LogEntryScreen](/screens/log-entry.md) exposes an editable price/litre (defaulted from the last fill), [RecordsProvider](/state/records-provider.md) resolves volume from the per-fill price (`getFuelPriceForRecord`, `lastFuelPriceForVehicleFuelType`), and [`_migrateFillRecordPrices`](/reference/migrations.md) freezes legacy volumes. Streamlining step: "kill the configuration tax."
 * **Update**: [HomeScreen](/screens/home-screen.md) care panel now surfaces this month's spend in place of the raw log-entry count (streamlining step: "make Home the home").

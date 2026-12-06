@@ -119,8 +119,8 @@ This repository includes generated App Store assets and a reproducible generator
 - Includes:
   - Launcher icons (iOS/Android/Web)
   - iOS launch images
-  - App Store screenshot sets (`iphone_6.7`, `iphone_6.5`, `ipad_13`)
-  - Listing metadata drafts (`app_store_listing.md`, `screenshot_captions.md`)
+
+Screenshots (`iphone_6.9`, `ipad_13`) are real simulator captures, and the listing text lives in `output/app_store/metadata/`. Both are maintained by hand.
 
 Regenerate assets:
 

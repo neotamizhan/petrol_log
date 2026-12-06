@@ -1,4 +1,4 @@
-# App Store Listing Draft - Vehicle Logbook
+# App Store Listing - Vehicle Logbook
 
 ## App Name
 Vehicle Logbook
@@ -20,7 +20,23 @@ What you can do:
 - Review a combined vehicle timeline with maintenance status front and center.
 - Set next due odometer/date for recurring service work.
 - Analyze monthly fuel spending and mileage trends.
-- Use Refuel Radar to estimate your next refill window and projected cost.
+- See an estimate of your next refill date and expected cost.
+- Import past fuel records from a CSV file.
 - Keep everything in your preferred currency and theme.
 
+No account, no ads, no tracking. Your records stay on your device.
+Distances are in kilometres and fuel volume in litres.
+
 Built for clarity, routine maintenance, and long-term vehicle ownership.
+
+## URLs
+- Support: https://siddhuv.com/petrol_log/support.html
+- Marketing: https://siddhuv.com/petrol_log/
+- Privacy Policy: https://siddhuv.com/petrol_log/privacy.html
+
+## Category
+Primary: Utilities. Secondary: Productivity.
+
+## App Review Notes
+No account or sign-in is needed. The app works fully offline and stores all data on the device.
+To try it: add a vehicle, then tap "Log Activity" to add a fuel or service entry.

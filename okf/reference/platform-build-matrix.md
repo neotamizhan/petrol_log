@@ -3,7 +3,7 @@ type: Reference
 title: Platform & Build Matrix
 description: Supported target platforms and their release build commands, plus the static product website.
 tags: [reference, build, platforms]
-timestamp: 2026-06-21T00:00:00Z
+timestamp: 2026-12-05T00:00:00Z
 ---
 
 # Build Matrix
@@ -14,7 +14,7 @@ configuration.
 | Platform | Status | Build Command |
 |---|---|---|
 | Android | Supported | `flutter build apk --release` |
-| iOS | Supported (pending bundle ID) | `flutter build ipa --release --no-codesign` |
+| iOS | Supported (iOS 15.0+, `com.siddhu.petrollog`) | `flutter build ipa --release` |
 | macOS | Supported | `flutter build macos --release` |
 | Web | Supported | `flutter build web --release` |
 | GitHub Pages product site | Supported | Static site served from `docs/` |

@@ -1,16 +1,14 @@
-# Screenshot Caption Set
+# Screenshots
 
-1. Start With Vehicle Care
-See service status, odometer, open items, and recent activity together.
+Unframed captures of the real app (iOS simulator) with made-up sample records.
 
-2. Log Service Or Fuel
-Capture maintenance, repairs, inspections, and fuel purchases in focused flows.
+## iPhone 6.9" (1320 x 2868)
+1. Home: service status, odometer, month spend, activity
+2. Service & Maintenance: what is due
+3. Log: fuel entry
+4. Stats: fuel totals and spending
 
-3. Track What Is Due
-Set due dates or odometer targets and spot overdue service before it slips.
-
-4. Keep Fuel As One Signal
-Review efficiency, volume, refill rhythm, and fuel spend beside the rest of the vehicle history.
-
-5. Tune It To Your Region
-Set vehicles, fuel types, currency, and appearance in a few taps.
+## iPad 13" (2064 x 2752)
+1. Home
+2. Service & Maintenance
+3. Log
