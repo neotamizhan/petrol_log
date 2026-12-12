@@ -4,7 +4,7 @@ title: RecordsProvider
 description: Central ChangeNotifier that is the single source of truth for all app state, exposing reactive getters, CRUD, and analytics methods.
 resource: https://github.com/neotamizhan/petrol_log/blob/main/lib/providers/records_provider.dart
 tags: [state, provider, changenotifier]
-timestamp: 2026-06-21T00:00:00Z
+timestamp: 2026-12-12T00:00:00Z
 ---
 
 # Responsibilities
@@ -24,7 +24,7 @@ calls its methods; every mutation persists through a service then calls
 | Fuel pricing | `getFuelPriceForRecord` / `lastFuelPriceForVehicleFuelType` | Prefers a fill's own `pricePerLiter` (else the fuel type's); defaults new fills to the last fill's price |
 | Fuel types | `addFuelType` / `updateFuelType` / `deleteFuelType` | Manages [FuelType](/models/fuel-type.md) incl. per-type currency; soft-deletes types with records |
 | Vehicles | `addVehicle` / `updateVehicle` / `deleteVehicle` | Manages [Vehicle](/models/vehicle.md) registry; soft-deletes with records |
-| Maintenance | `addMaintenanceRecord` / `updateMaintenanceRecord` / `deleteMaintenanceRecord` | Newer records supersede older ones in the same schedule |
+| Maintenance | `addMaintenanceRecord` / `updateMaintenanceRecord` / `deleteMaintenanceRecord` | Newer records supersede older ones in the same schedule; `latestMaintenanceRecord(vehicleId, serviceType)` returns a schedule's newest |
 | Analytics | `getOverallStats` / `getRefillForecast` / `getMaintenanceOverview` / `getMaintenanceDueStatus` | Pure computation over in-memory state; no I/O |
 | Settings | `setCurrency` / `setThemeMode` / `setFuelPrice` | Persists user preferences |
 | Sanitizer | `_sanitizeFuelTypes` / `_sanitizeVehicles` / `_normalizeRecordFuelTypes` | Restores referential integrity after load/migration |

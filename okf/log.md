@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-12
+* **Update**: Service logging — [LogEntryScreen](/screens/log-entry.md) takes repeat intervals and a follow-up record; "Mark done" on [Home](/screens/home-screen.md) and [Maintenance](/screens/maintenance-screen.md); added `latestMaintenanceRecord` to [RecordsProvider](/state/records-provider.md).
 * **Update**: [Testing strategy](/reference/testing-strategy.md) now lists the storage, screen and theme tests.
 * **Update**: Google Play prep — the [platform build matrix](/reference/platform-build-matrix.md) records the Android application ID, API levels and upload-key signing; the [dependency inventory](/reference/dependencies.md) notes that the font is now bundled.
 

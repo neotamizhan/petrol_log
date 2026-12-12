@@ -8,7 +8,9 @@ import 'package:petrol_log/models/maintenance_record.dart';
 import 'package:petrol_log/models/vehicle.dart';
 import 'package:petrol_log/providers/records_provider.dart';
 import 'package:petrol_log/screens/log_entry_screen.dart';
+import 'package:petrol_log/screens/maintenance_screen.dart';
 import 'package:petrol_log/services/storage_service.dart';
+import 'package:petrol_log/utils/service_interval.dart';
 
 class MockStorageService extends Mock implements StorageService {}
 
@@ -78,8 +80,12 @@ void main() {
   // Launch the screen via a pushed route so save (which pops) returns to a
   // parent. The provider sits above MaterialApp so pushed routes can read it.
   // A tall viewport keeps every field in the lazy ListView built.
-  Future<void> openScreen(WidgetTester tester, Widget screen) async {
-    tester.view.physicalSize = const Size(1200, 3400);
+  Future<void> openScreen(
+    WidgetTester tester,
+    Widget screen, {
+    Size size = const Size(1200, 3400),
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -147,8 +153,89 @@ void main() {
     await openScreen(
         tester, const LogEntryScreen(initialMode: LogMode.service));
 
-    expect(find.widgetWithText(ActionChip, 'Oil Change'), findsOneWidget);
-    expect(find.widgetWithText(ActionChip, 'Brake Service'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Oil Change'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Brake Service'), findsOneWidget);
+  });
+
+  testWidgets('a picked preset stays in the list and shows as selected',
+      (tester) async {
+    await openScreen(
+        tester, const LogEntryScreen(initialMode: LogMode.service));
+
+    final chip = find.widgetWithText(ChoiceChip, 'Oil Change');
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
+  });
+
+  testWidgets('a failed save on a phone screen brings the error into view',
+      (tester) async {
+    await openScreen(
+      tester,
+      const LogEntryScreen(initialMode: LogMode.service),
+      size: const Size(400, 700),
+    );
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter a service type').hitTestable(), findsOneWidget);
+    verifyNever(() => storage.addMaintenanceRecord(any()));
+  });
+
+  String odometerText(WidgetTester tester) => tester
+      .widget<EditableText>(find.descendant(
+        of: find.byKey(const Key('log-odometer')),
+        matching: find.byType(EditableText),
+      ))
+      .controller
+      .text;
+
+  testWidgets('service mode fills in the last odometer reading',
+      (tester) async {
+    await openScreen(
+        tester, const LogEntryScreen(initialMode: LogMode.service));
+
+    expect(odometerText(tester), '1200');
+  });
+
+  testWidgets('fuel mode leaves the odometer for a new reading',
+      (tester) async {
+    await openScreen(tester, const LogEntryScreen(initialMode: LogMode.fuel));
+
+    expect(odometerText(tester), '');
+  });
+
+  testWidgets('Add Service uses the vehicle shown on the services screen',
+      (tester) async {
+    when(() => storage.getVehicles()).thenReturn([
+      vehicle,
+      Vehicle(
+        id: 'v2',
+        name: 'Second Car',
+        currentOdometer: 9000,
+        createdAt: DateTime(2024, 1, 1),
+      ),
+    ]);
+    await openScreen(
+        tester, const MaintenanceScreen(initialVehicleId: 'v2'));
+
+    await tester.tap(find.text('Add Service'));
+    await tester.pumpAndSettle();
+    // The form shows that car too.
+    expect(find.text('Second Car').hitTestable(), findsOneWidget);
+    await enterByKey(tester, 'log-service-type', 'Oil Change');
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    final saved = verify(() => storage.addMaintenanceRecord(captureAny()))
+        .captured
+        .single as MaintenanceRecord;
+    expect(saved.vehicleId, 'v2');
+    expect(saved.odometerKm, 9000);
   });
 
   testWidgets('edit mode locks the type and pre-fills the record',
@@ -172,5 +259,83 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Save Changes'));
     await tester.pumpAndSettle();
     verify(() => storage.updateRecord(any())).called(1);
+  });
+
+  Future<MaintenanceRecord> saveAndCapture(WidgetTester tester) async {
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+    return verify(() => storage.addMaintenanceRecord(captureAny()))
+        .captured
+        .single as MaintenanceRecord;
+  }
+
+  Future<void> pick(WidgetTester tester, String label) async {
+    await tester.tap(find.widgetWithText(ChoiceChip, label));
+    await tester.pumpAndSettle();
+  }
+
+  MaintenanceRecord past({required DateTime dueDate}) => MaintenanceRecord(
+        id: 'm1',
+        vehicleId: 'v1',
+        serviceType: 'Oil Change',
+        serviceDate: DateTime(2024, 1, 10),
+        odometerKm: 1000,
+        nextDueOdometerKm: 8500,
+        nextDueDate: dueDate,
+        createdAt: DateTime(2024, 1, 10),
+      );
+
+  testWidgets('repeat choices become a due reading and a due date',
+      (tester) async {
+    await openScreen(
+        tester, const LogEntryScreen(initialMode: LogMode.service));
+    await pick(tester, 'Oil Change');
+    await pick(tester, '5,000 km');
+    await pick(tester, '6 months');
+
+    expect(find.textContaining('Next due at 6200 km'), findsOneWidget);
+    final saved = await saveAndCapture(tester);
+
+    expect(saved.nextDueOdometerKm, 6200);
+    expect(saved.nextDueDate, addMonths(saved.serviceDate, 6));
+  });
+
+  testWidgets('another distance can be typed', (tester) async {
+    await openScreen(
+        tester, const LogEntryScreen(initialMode: LogMode.service));
+    await pick(tester, 'Oil Change');
+    await pick(tester, 'Other distance');
+    await enterByKey(tester, 'log-repeat-km', '7500');
+
+    expect((await saveAndCapture(tester)).nextDueOdometerKm, 8700);
+  });
+
+  testWidgets('a service type starts with the interval used last time',
+      (tester) async {
+    when(() => storage.getMaintenanceRecords())
+        .thenReturn([past(dueDate: DateTime(2025, 1, 10))]);
+    await openScreen(
+        tester, const LogEntryScreen(initialMode: LogMode.service));
+    await pick(tester, 'Oil Change');
+
+    final saved = await saveAndCapture(tester);
+
+    expect(saved.nextDueOdometerKm, 1200 + 7500);
+    expect(saved.nextDueDate, addMonths(saved.serviceDate, 12));
+  });
+
+  testWidgets('editing without changes keeps the due values', (tester) async {
+    final record = past(dueDate: DateTime(2024, 4, 2));
+    await openScreen(
+        tester, LogEntryScreen(editMaintenanceRecord: record));
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Save Changes'));
+    await tester.pumpAndSettle();
+
+    final saved = verify(() => storage.updateMaintenanceRecord(captureAny()))
+        .captured
+        .single as MaintenanceRecord;
+    expect(saved.nextDueOdometerKm, 8500);
+    expect(saved.nextDueDate, DateTime(2024, 4, 2));
   });
 }

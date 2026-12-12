@@ -875,6 +875,16 @@ class RecordsProvider with ChangeNotifier {
     return records;
   }
 
+  /// The newest record in a vehicle's schedule for [serviceType], if any.
+  MaintenanceRecord? latestMaintenanceRecord(
+      String vehicleId, String serviceType) {
+    final type = serviceType.trim().toLowerCase();
+    for (final record in getMaintenanceRecordsForVehicle(vehicleId)) {
+      if (record.normalizedServiceType == type) return record;
+    }
+    return null;
+  }
+
   bool hasMaintenanceRecordsForVehicle(String vehicleId) {
     return _maintenanceRecords.any((record) => record.vehicleId == vehicleId);
   }

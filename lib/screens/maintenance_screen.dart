@@ -25,16 +25,8 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) {
-        return;
-      }
-      final provider = context.read<RecordsProvider>();
-      setState(() {
-        _selectedVehicleId =
-            widget.initialVehicleId ?? provider.selectedVehicleId;
-      });
-    });
+    _selectedVehicleId = widget.initialVehicleId ??
+        context.read<RecordsProvider>().selectedVehicleId;
   }
 
   @override
@@ -119,6 +111,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                       currency: provider.currency,
                       onEdit: () => _openEditor(context, record: record),
                       onDelete: () => _confirmDelete(context, record),
+                      onMarkDone: () => _markDone(context, record),
                     ),
                   );
                 }),
@@ -143,8 +136,25 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => record == null
-            ? const LogEntryScreen(initialMode: LogMode.service)
+            ? LogEntryScreen(
+                initialMode: LogMode.service,
+                vehicleId: _selectedVehicleId,
+              )
             : LogEntryScreen(editMaintenanceRecord: record),
+      ),
+    );
+  }
+
+  Future<void> _markDone(
+    BuildContext context,
+    MaintenanceRecord record,
+  ) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => LogEntryScreen(
+          initialMode: LogMode.service,
+          followUpOf: record,
+        ),
       ),
     );
   }
@@ -402,6 +412,7 @@ class _MaintenanceCard extends StatelessWidget {
   final String currency;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback onMarkDone;
 
   const _MaintenanceCard({
     required this.record,
@@ -409,6 +420,7 @@ class _MaintenanceCard extends StatelessWidget {
     required this.currency,
     required this.onEdit,
     required this.onDelete,
+    required this.onMarkDone,
   });
 
   @override
@@ -537,6 +549,17 @@ class _MaintenanceCard extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 10),
+            if (status == 'overdue' || status == 'due_soon') ...[
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: onMarkDone,
+                  icon: const Icon(Icons.check_rounded, size: 18),
+                  label: const Text('Mark done'),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             Row(
               children: [
                 Expanded(

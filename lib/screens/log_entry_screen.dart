@@ -10,6 +10,8 @@ import '../models/maintenance_record.dart';
 import '../providers/records_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/currency_utils.dart';
+import '../utils/service_interval.dart';
+import '../widgets/repeat_reminder_fields.dart';
 import 'add_vehicle_screen.dart';
 
 /// What kind of activity is being logged.
@@ -49,7 +51,8 @@ class LogEntryScreen extends StatefulWidget {
   final String? vehicleId;
   final FillRecord? editFillRecord;
   final MaintenanceRecord? editMaintenanceRecord;
-  final String? prefillServiceType;
+  /// The service being done again: fills in its type, category and vehicle.
+  final MaintenanceRecord? followUpOf;
 
   const LogEntryScreen({
     super.key,
@@ -57,7 +60,7 @@ class LogEntryScreen extends StatefulWidget {
     this.vehicleId,
     this.editFillRecord,
     this.editMaintenanceRecord,
-    this.prefillServiceType,
+    this.followUpOf,
   });
 
   bool get isEditing =>
@@ -74,16 +77,21 @@ class _LogEntryScreenState extends State<LogEntryScreen> {
   final _priceController = TextEditingController();
   final _notesController = TextEditingController();
   final _serviceTypeController = TextEditingController();
-  final _nextDueOdometerController = TextEditingController();
+  final _repeatKmController = TextEditingController();
 
   late LogMode _mode;
   DateTime _selectedDate = DateTime.now();
   TimeOfDay _selectedTime = TimeOfDay.now();
+  // Next-due reminder: a month count, or else a hand-picked date.
+  int? _repeatMonths;
   DateTime? _nextDueDate;
+  bool _otherDistance = false;
+  bool _repeatTouched = false;
   String _selectedFuelTypeId = '';
   String _selectedVehicleId = '';
   String _selectedCategory = kMaintenanceCategories.first['id']!;
   bool _isSaving = false;
+  bool _odometerEdited = false;
 
   @override
   void initState() {
@@ -95,6 +103,9 @@ class _LogEntryScreenState extends State<LogEntryScreen> {
             ? LogMode.fuel
             : widget.initialMode;
 
+    _selectedVehicleId =
+        widget.vehicleId ?? context.read<RecordsProvider>().selectedVehicleId;
+
     final fill = widget.editFillRecord;
     final service = widget.editMaintenanceRecord;
 
@@ -105,18 +116,27 @@ class _LogEntryScreenState extends State<LogEntryScreen> {
       _selectedTime = TimeOfDay.fromDateTime(fill.date);
       _selectedFuelTypeId = fill.fuelTypeId;
       _selectedVehicleId = fill.vehicleId;
+    } else if (service == null && widget.followUpOf != null) {
+      final previous = widget.followUpOf!;
+      _serviceTypeController.text = previous.serviceType;
+      _selectedCategory = previous.category;
+      _selectedVehicleId = previous.vehicleId;
     } else if (service != null) {
       _serviceTypeController.text = service.serviceType;
       _odometerController.text = service.odometerKm.toStringAsFixed(0);
       _costController.text = service.cost > 0 ? service.cost.toString() : '';
       _notesController.text = service.notes;
       _selectedDate = service.serviceDate;
-      _nextDueDate = service.nextDueDate;
       _selectedVehicleId = service.vehicleId;
       _selectedCategory = service.category;
-      if (service.nextDueOdometerKm != null) {
-        _nextDueOdometerController.text =
-            service.nextDueOdometerKm!.toStringAsFixed(0);
+      final dueOdometer = service.nextDueOdometerKm;
+      if (dueOdometer != null && dueOdometer > service.odometerKm) {
+        _setRepeatDistance((dueOdometer - service.odometerKm).round());
+      }
+      final dueDate = service.nextDueDate;
+      if (dueDate != null) {
+        _repeatMonths = wholeMonthsBetween(service.serviceDate, dueDate);
+        if (_repeatMonths == null) _nextDueDate = dueDate;
       }
     }
 
@@ -126,19 +146,13 @@ class _LogEntryScreenState extends State<LogEntryScreen> {
       }
       final provider = context.read<RecordsProvider>();
       setState(() {
-        if (_selectedVehicleId.isEmpty) {
-          _selectedVehicleId = widget.vehicleId ?? provider.selectedVehicleId;
-        }
         if (_selectedFuelTypeId.isEmpty) {
           _selectedFuelTypeId =
               provider.lastFuelTypeIdForVehicle(_selectedVehicleId) ??
                   provider.selectedFuelTypeId;
         }
-        if (widget.editFillRecord == null &&
-            widget.editMaintenanceRecord == null &&
-            widget.prefillServiceType != null) {
-          _serviceTypeController.text = widget.prefillServiceType!;
-        }
+        _syncOdometerDefault(provider);
+        _applyLastInterval(provider);
       });
       // Edit-mode cost must be formatted in the record's own currency.
       final fill = widget.editFillRecord;
@@ -167,7 +181,7 @@ class _LogEntryScreenState extends State<LogEntryScreen> {
     _priceController.dispose();
     _notesController.dispose();
     _serviceTypeController.dispose();
-    _nextDueOdometerController.dispose();
+    _repeatKmController.dispose();
     super.dispose();
   }
 
@@ -197,35 +211,38 @@ class _LogEntryScreenState extends State<LogEntryScreen> {
         ),
         body: Form(
           key: _formKey,
-          child: ListView(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
-            children: [
-              _buildModeSelector(theme, isDark),
-              const SizedBox(height: 16),
-              _buildVehicleField(theme, isDark),
-              const SizedBox(height: 16),
-              if (_mode == LogMode.fuel)
-                ..._buildFuelFields(theme, isDark)
-              else
-                ..._buildServiceFields(theme, isDark),
-              const SizedBox(height: 16),
-              _Panel(
-                title: 'Notes',
-                icon: Icons.note_alt_rounded,
-                child: TextFormField(
-                  controller: _notesController,
-                  maxLines: 3,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: _inputDecoration(
-                    theme,
-                    isDark,
-                    hintText: _mode == LogMode.fuel
-                        ? 'Station brand, trip details...'
-                        : 'Parts replaced, workshop, remarks...',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildModeSelector(theme, isDark),
+                const SizedBox(height: 16),
+                _buildVehicleField(theme, isDark),
+                const SizedBox(height: 16),
+                if (_mode == LogMode.fuel)
+                  ..._buildFuelFields(theme, isDark)
+                else
+                  ..._buildServiceFields(theme, isDark),
+                const SizedBox(height: 16),
+                _Panel(
+                  title: 'Notes',
+                  icon: Icons.note_alt_rounded,
+                  child: TextFormField(
+                    controller: _notesController,
+                    maxLines: 3,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: _inputDecoration(
+                      theme,
+                      isDark,
+                      hintText: _mode == LogMode.fuel
+                          ? 'Station brand, trip details...'
+                          : 'Parts replaced, workshop, remarks...',
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         bottomNavigationBar: _buildSaveBar(isDark),
@@ -281,7 +298,10 @@ class _LogEntryScreenState extends State<LogEntryScreen> {
       ],
       selected: {_mode},
       onSelectionChanged: (selection) {
-        setState(() => _mode = selection.first);
+        setState(() {
+          _mode = selection.first;
+          _syncOdometerDefault(context.read<RecordsProvider>());
+        });
       },
     );
   }
@@ -323,6 +343,7 @@ class _LogEntryScreenState extends State<LogEntryScreen> {
           title: 'Vehicle',
           icon: Icons.directions_car_rounded,
           child: DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: value,
             decoration: _inputDecoration(theme, isDark),
             items: vehicles.map((vehicle) {
@@ -336,7 +357,11 @@ class _LogEntryScreenState extends State<LogEntryScreen> {
             }).toList(),
             onChanged: (value) {
               if (value == null) return;
-              setState(() => _selectedVehicleId = value);
+              setState(() {
+                _selectedVehicleId = value;
+                _syncOdometerDefault(provider);
+                _applyLastInterval(provider);
+              });
             },
           ),
         );
@@ -370,6 +395,7 @@ class _LogEntryScreenState extends State<LogEntryScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: value,
                   decoration: _inputDecoration(theme, isDark),
                   items: fuelTypes.map((fuelType) {
@@ -559,8 +585,11 @@ class _LogEntryScreenState extends State<LogEntryScreen> {
               child: TextFormField(
                 key: const Key('log-service-type'),
                 controller: _serviceTypeController,
+                onChanged: (_) => setState(() {
+                  _applyLastInterval(context.read<RecordsProvider>());
+                }),
                 textCapitalization: TextCapitalization.words,
-                decoration: _inputDecoration(theme, isDark, hintText: 'Oil Change'),
+                decoration: _inputDecoration(theme, isDark, hintText: 'Pick below or type'),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
                     return 'Enter a service type';
@@ -576,11 +605,16 @@ class _LogEntryScreenState extends State<LogEntryScreen> {
               child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: _orderedPresets().map((preset) {
-                  return ActionChip(
+                children: kServiceTypePresets.map((preset) {
+                  final chosen = _serviceTypeController.text.trim();
+                  return ChoiceChip(
                     label: Text(preset),
-                    onPressed: () {
-                      setState(() => _serviceTypeController.text = preset);
+                    selected: chosen.toLowerCase() == preset.toLowerCase(),
+                    onSelected: (_) {
+                      setState(() {
+                        _serviceTypeController.text = preset;
+                        _applyLastInterval(context.read<RecordsProvider>());
+                      });
                     },
                   );
                 }).toList(),
@@ -590,6 +624,7 @@ class _LogEntryScreenState extends State<LogEntryScreen> {
             _LabeledField(
               label: 'Category',
               child: DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: kMaintenanceCategories
                         .any((c) => c['id'] == _selectedCategory)
                     ? _selectedCategory
@@ -614,59 +649,31 @@ class _LogEntryScreenState extends State<LogEntryScreen> {
       _buildDateOdometerPanel(theme, isDark, withTime: false, costOptional: true),
       const SizedBox(height: 16),
       _Panel(
-        title: 'Next Due (Optional)',
+        title: 'Remind Me Again',
         icon: Icons.schedule_rounded,
-        child: Column(
-          children: [
-            _LabeledField(
-              label: 'Due Odometer',
-              child: TextFormField(
-                controller: _nextDueOdometerController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
-                ],
-                decoration: _inputDecoration(
-                  theme,
-                  isDark,
-                  hintText: 'e.g. 5000 km after service',
-                  suffixText: 'km',
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return null;
-                  }
-                  final dueOdometer = double.tryParse(value.trim());
-                  if (dueOdometer == null || dueOdometer <= 0) {
-                    return 'Enter valid due odometer';
-                  }
-                  final serviceOdometer =
-                      double.tryParse(_odometerController.text);
-                  if (serviceOdometer != null &&
-                      dueOdometer <= serviceOdometer) {
-                    return 'Must exceed service odometer';
-                  }
-                  return null;
-                },
-              ),
-            ),
-            const SizedBox(height: 14),
-            _TapField(
-              icon: Icons.event_repeat_rounded,
-              label: 'Due Date',
-              value: _nextDueDate == null
-                  ? 'Not set'
-                  : DateFormat('MMM dd, yyyy').format(_nextDueDate!),
-              onTap: _pickDueDate,
-              trailing: _nextDueDate == null
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Icons.close_rounded, size: 18),
-                      onPressed: () => setState(() => _nextDueDate = null),
-                    ),
-            ),
-          ],
+        child: RepeatReminderFields(
+          distanceController: _repeatKmController,
+          otherDistance: _otherDistance,
+          months: _repeatMonths,
+          pickedDate: _nextDueDate,
+          distanceDecoration: _inputDecoration(theme, isDark,
+              hintText: 'Distance until next time', suffixText: 'km'),
+          onDistancePreset: (km) => setState(() {
+            _repeatTouched = true;
+            _setRepeatDistance(km);
+          }),
+          onOtherDistance: () => setState(() {
+            _repeatTouched = true;
+            _otherDistance = true;
+          }),
+          onDistanceTyped: () => setState(() => _repeatTouched = true),
+          onMonths: (months) => setState(() {
+            _repeatTouched = true;
+            _repeatMonths = months;
+            _nextDueDate = null;
+          }),
+          onPickDate: _pickDueDate,
+          summary: _reminderSummary(),
         ),
       ),
     ];
@@ -721,6 +728,8 @@ class _LogEntryScreenState extends State<LogEntryScreen> {
                       child: TextFormField(
                         key: const Key('log-odometer'),
                         controller: _odometerController,
+                        onChanged: (_) =>
+                            setState(() => _odometerEdited = true),
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
                         inputFormatters: [
@@ -730,9 +739,7 @@ class _LogEntryScreenState extends State<LogEntryScreen> {
                         decoration: _inputDecoration(
                           theme,
                           isDark,
-                          hintText: lastKnown != null
-                              ? lastKnown.toStringAsFixed(0)
-                              : '0',
+                          hintText: 'Reading now',
                           suffixText: 'km',
                           helperText: lastKnown != null
                               ? 'Last: ${lastKnown.toStringAsFixed(0)} km'
@@ -769,8 +776,7 @@ class _LogEntryScreenState extends State<LogEntryScreen> {
                           decoration: _inputDecoration(
                             theme,
                             isDark,
-                            hintText:
-                                CurrencyUtils.getPlaceholder(provider.currency),
+                            hintText: 'Add if known',
                             prefixText: '${provider.currency} ',
                           ),
                           validator: (value) {
@@ -829,15 +835,72 @@ class _LogEntryScreenState extends State<LogEntryScreen> {
     );
   }
 
-  List<String> _orderedPresets() {
-    final current = _serviceTypeController.text.trim();
-    if (current.isEmpty) {
-      return kServiceTypePresets;
-    }
-    // Float a matching preset to the front for quick re-selection.
-    final ordered = List<String>.from(kServiceTypePresets);
-    ordered.removeWhere((p) => p.toLowerCase() == current.toLowerCase());
-    return ordered;
+  void _revealTopmost(Set<FormFieldState<Object?>> fields) {
+    double top(FormFieldState<Object?> field) =>
+        (field.context.findRenderObject()! as RenderBox)
+            .localToGlobal(Offset.zero)
+            .dy;
+    final first = fields.reduce((a, b) => top(a) <= top(b) ? a : b);
+    FocusScope.of(context).unfocus();
+    Scrollable.ensureVisible(
+      first.context,
+      alignment: 0.2,
+      duration: const Duration(milliseconds: 250),
+    );
+  }
+
+  /// A service is usually logged at the last known reading, so start there.
+  /// A fuel fill always needs a fresh one.
+  void _syncOdometerDefault(RecordsProvider provider) {
+    if (widget.isEditing || _odometerEdited) return;
+    final last =
+        provider.getVehicleById(_selectedVehicleId)?.currentOdometer ?? 0;
+    _odometerController.text = _mode == LogMode.service && last > 0
+        ? last.toStringAsFixed(0)
+        : '';
+  }
+
+  DateTime? get _dueDate => _repeatMonths != null
+      ? addMonths(_selectedDate, _repeatMonths!)
+      : _nextDueDate;
+
+  double? get _dueOdometer {
+    final odometer = double.tryParse(_odometerController.text.trim());
+    final distance = int.tryParse(_repeatKmController.text);
+    if (odometer == null || distance == null || distance <= 0) return null;
+    return odometer + distance;
+  }
+
+  void _setRepeatDistance(int? km) {
+    _repeatKmController.text = km?.toString() ?? '';
+    _otherDistance =
+        km != null && !RepeatReminderFields.distancePresets.contains(km);
+  }
+
+  /// Start a new entry with the reminder used last time for this service.
+  void _applyLastInterval(RecordsProvider provider) {
+    if (widget.isEditing || _repeatTouched) return;
+    final last = provider.latestMaintenanceRecord(
+        _selectedVehicleId, _serviceTypeController.text);
+    final dueOdometer = last?.nextDueOdometerKm;
+    final dueDate = last?.nextDueDate;
+    _setRepeatDistance(
+        dueOdometer != null && dueOdometer > last!.odometerKm
+            ? (dueOdometer - last.odometerKm).round()
+            : null);
+    _repeatMonths = dueDate == null
+        ? null
+        : wholeMonthsBetween(last!.serviceDate, dueDate) ??
+            nearestMonths(last.serviceDate, dueDate);
+    _nextDueDate = null;
+  }
+
+  String? _reminderSummary() {
+    final parts = [
+      if (_dueOdometer != null) '${_dueOdometer!.toStringAsFixed(0)} km',
+      if (_dueDate != null) DateFormat('MMM d, yyyy').format(_dueDate!),
+    ];
+    return parts.isEmpty ? null : 'Next due at ${parts.join(' or ')}';
   }
 
   Future<void> _pickDate() async {
@@ -866,7 +929,7 @@ class _LogEntryScreenState extends State<LogEntryScreen> {
   }
 
   Future<void> _pickDueDate() async {
-    final initial = _nextDueDate ?? _selectedDate.add(const Duration(days: 90));
+    final initial = _dueDate ?? _selectedDate.add(const Duration(days: 90));
     final picked = await showDatePicker(
       context: context,
       initialDate: initial.isAfter(DateTime.now()) ? initial : DateTime.now(),
@@ -874,12 +937,18 @@ class _LogEntryScreenState extends State<LogEntryScreen> {
       lastDate: DateTime.now().add(const Duration(days: 3650)),
     );
     if (picked != null) {
-      setState(() => _nextDueDate = picked);
+      setState(() {
+        _repeatTouched = true;
+        _repeatMonths = null;
+        _nextDueDate = picked;
+      });
     }
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) {
+    final invalid = _formKey.currentState!.validateGranularly();
+    if (invalid.isNotEmpty) {
+      _revealTopmost(invalid);
       return;
     }
     setState(() => _isSaving = true);
@@ -953,7 +1022,7 @@ class _LogEntryScreenState extends State<LogEntryScreen> {
   }
 
   Future<void> _saveService(RecordsProvider provider, String vehicleId) async {
-    final dueDate = _nextDueDate;
+    final dueDate = _dueDate;
     final now = DateTime.now();
     final serviceDate = DateTime(
       _selectedDate.year,
@@ -962,10 +1031,7 @@ class _LogEntryScreenState extends State<LogEntryScreen> {
       now.hour,
       now.minute,
     );
-    final dueOdometerText = _nextDueOdometerController.text.trim();
-    final nextDueOdometer = dueOdometerText.isEmpty
-        ? null
-        : double.parse(dueOdometerText.replaceAll(',', ''));
+    final nextDueOdometer = _dueOdometer;
     final costText = _costController.text.trim();
     final parsedCost =
         costText.isEmpty ? 0.0 : double.parse(costText.replaceAll(',', ''));
@@ -1166,14 +1232,12 @@ class _TapField extends StatelessWidget {
   final String label;
   final String value;
   final VoidCallback onTap;
-  final Widget? trailing;
 
   const _TapField({
     required this.icon,
     required this.label,
     required this.value,
     required this.onTap,
-    this.trailing,
   });
 
   @override
@@ -1218,7 +1282,6 @@ class _TapField extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (trailing != null) trailing!,
               ],
             ),
           ),
