@@ -2,7 +2,7 @@
 
 * [State & Data Flow](data-flow.md) - The reactive update cycle and app startup sequence connecting screens, the provider, services, and SharedPreferences.
 * [Dependency Inventory](dependencies.md) - The Dart/Flutter packages the app depends on, and why — no network, analytics, or crash-reporting SDKs.
-* [Documentation Maintenance Convention](documentation-maintenance.md) - The project rule that docs/ARCHITECTURE.md and this OKF bundle are kept synchronized and updated in the same commit as any significant change.
+* [Documentation Maintenance Convention](documentation-maintenance.md) - The project rule that this OKF bundle is updated in the same commit as any significant change.
 * [Data Migrations](migrations.md) - The on-load migrations that convert legacy SharedPreferences data into the current model shape.
 * [Screen Navigation Map](navigation-map.md) - How the app's screens connect, from splash through the home dashboard to the logging, stats, and settings flows.
 * [Platform & Build Matrix](platform-build-matrix.md) - Supported target platforms and their release build commands, plus the static product website.

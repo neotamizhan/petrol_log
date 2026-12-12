@@ -28,7 +28,3 @@ flutter test --coverage
 flutter analyze
 dart format lib test
 ```
-
-# Citations
-
-[1] [ARCHITECTURE.md §12](https://github.com/neotamizhan/petrol_log/blob/main/docs/ARCHITECTURE.md)

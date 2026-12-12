@@ -62,5 +62,4 @@ GitHub Pages product site. See [Platform & Build Matrix](/reference/platform-bui
 
 # Citations
 
-[1] [ARCHITECTURE.md](https://github.com/neotamizhan/petrol_log/blob/main/docs/ARCHITECTURE.md)
-[2] [README.md](https://github.com/neotamizhan/petrol_log/blob/main/README.md)
+[1] [README.md](https://github.com/neotamizhan/petrol_log/blob/main/README.md)

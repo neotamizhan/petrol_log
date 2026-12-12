@@ -1,24 +1,17 @@
 ---
 type: Reference
 title: Documentation Maintenance Convention
-description: The project rule that docs/ARCHITECTURE.md and this OKF bundle are kept synchronized and updated in the same commit as any significant change.
+description: The project rule that this OKF bundle is updated in the same commit as any significant change.
 resource: https://github.com/neotamizhan/petrol_log/blob/main/CLAUDE.md
 tags: [reference, process, documentation, okf]
-timestamp: 2026-06-21T00:00:00Z
+timestamp: 2026-12-12T00:00:00Z
 ---
 
 # Convention
 
-The project maintains two synchronized knowledge artifacts, and `CLAUDE.md` requires both
-to be updated **in the same commit** as any significant code change:
-
-| Artifact | Audience | Location |
-|---|---|---|
-| `docs/ARCHITECTURE.md` | Humans | C4 diagrams, ERD, data flow, changelog |
-| `okf/` (this bundle) | AI agents | Cross-linked concept files with YAML frontmatter |
-
-The two must not drift apart — they describe the same [system](/system.md) from different
-angles.
+This bundle is the only documentation maintained alongside the code. `CLAUDE.md` requires it
+to be updated **in the same commit** as any significant code change to the
+[system](/system.md). `docs/ARCHITECTURE.md` is a frozen snapshot and is not updated.
 
 # What counts as a significant change
 

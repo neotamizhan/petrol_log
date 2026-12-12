@@ -1,5 +1,8 @@
 # Vehicle Logbook – Technical Architecture
 
+> **Frozen snapshot, no longer updated (2026-12-12).** Current documentation is the
+> [`okf/` bundle](../okf/index.md).
+
 > **Last updated:** 2026-12-12
 > **Version:** 1.0.0+13
 > **Stack:** Flutter (Dart 3.0+) · Provider · SharedPreferences
