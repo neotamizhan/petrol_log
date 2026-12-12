@@ -140,6 +140,7 @@ class HomeScreen extends StatelessWidget {
                       forecast: forecast,
                       onOpenMaintenance: () =>
                           _navigateToMaintenance(context, selectedVehicleId),
+                      onMarkDone: (record) => _markDone(context, record),
                     ),
                   ),
                 ),
@@ -227,6 +228,17 @@ class HomeScreen extends StatelessWidget {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => LogEntryScreen(editMaintenanceRecord: record),
+      ),
+    );
+  }
+
+  void _markDone(BuildContext context, MaintenanceRecord record) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => LogEntryScreen(
+          initialMode: LogMode.service,
+          followUpOf: record,
+        ),
       ),
     );
   }
@@ -663,11 +675,13 @@ class _NextStepsRow extends StatelessWidget {
   final Map<String, dynamic> overview;
   final Map<String, dynamic>? forecast;
   final VoidCallback onOpenMaintenance;
+  final ValueChanged<MaintenanceRecord> onMarkDone;
 
   const _NextStepsRow({
     required this.overview,
     required this.forecast,
     required this.onOpenMaintenance,
+    required this.onMarkDone,
   });
 
   @override
@@ -680,6 +694,7 @@ class _NextStepsRow extends StatelessWidget {
         final maintenanceCard = _MaintenanceNextCard(
           dueItems: dueItems,
           onTap: onOpenMaintenance,
+          onMarkDone: onMarkDone,
         );
         final fuelCard = _FuelNextCard(
           forecast: forecast,
@@ -710,10 +725,12 @@ class _NextStepsRow extends StatelessWidget {
 class _MaintenanceNextCard extends StatelessWidget {
   final List<Map<String, dynamic>> dueItems;
   final VoidCallback onTap;
+  final ValueChanged<MaintenanceRecord> onMarkDone;
 
   const _MaintenanceNextCard({
     required this.dueItems,
     required this.onTap,
+    required this.onMarkDone,
   });
 
   @override
@@ -746,6 +763,8 @@ class _MaintenanceNextCard extends StatelessWidget {
               : '${dueItems.length} service items need review'
           : 'Service history is clear',
       onTap: onTap,
+      actionLabel: hasDueItem ? 'Mark done' : null,
+      onAction: hasDueItem ? () => onMarkDone(record!) : null,
     );
   }
 }
@@ -804,6 +823,8 @@ class _SignalCard extends StatelessWidget {
   final String value;
   final String detail;
   final VoidCallback? onTap;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   const _SignalCard({
     required this.icon,
@@ -812,6 +833,8 @@ class _SignalCard extends StatelessWidget {
     required this.value,
     required this.detail,
     this.onTap,
+    this.actionLabel,
+    this.onAction,
   });
 
   @override
@@ -876,6 +899,11 @@ class _SignalCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (actionLabel != null)
+                FilledButton.tonal(
+                  onPressed: onAction,
+                  child: Text(actionLabel!),
+                ),
             ],
           ),
         ),

@@ -23,6 +23,8 @@ Tests under `test/` mirror the `lib/` structure.
 | Log entry screen | `test/screens/log_entry_screen_test.dart` | Fuel and service save, presets, edit mode |
 | Stats screen | `test/screens/stats_screen_test.dart` | Stat sections render without errors |
 | `AppTheme` | `test/theme/app_theme_font_test.dart` | Bundled font loads with runtime fetching disabled |
+| Mark done | `test/screens/mark_done_test.dart` | Follow-up service from Home and Services clears the alert |
+| `service_interval` | `test/utils/service_interval_test.dart` | Month arithmetic for reminders |
 
 # Commands
 

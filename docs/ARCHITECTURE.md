@@ -154,7 +154,7 @@ C4Component
     Component(vehicles, "VehiclesScreen", "vehicles_screen.dart", "List of vehicles with status indicators.")
     Component(addVehicle, "AddVehicleScreen", "add_vehicle_screen.dart", "Form: name, make, model, year,\nplate, starting odometer.")
     Component(editVehicle, "EditVehicleScreen", "edit_vehicle_screen.dart", "Pre-filled form. Adds Delete action.")
-    Component(maintenance, "MaintenanceScreen", "maintenance_screen.dart", "Service history per vehicle.\nStatus badges: Overdue / Due Soon / On Track.")
+    Component(maintenance, "MaintenanceScreen", "maintenance_screen.dart", "Service history per vehicle.\nStatus badges: Overdue / Due Soon / On Track.\nMark done on due items.")
     Component(stats, "StatsScreen", "stats_screen.dart", "Analytics dashboard (fl_chart).\nOverview grid, spending, efficiency, spend-by-fuel-type donut,\nmonthly-spend bars, cadence, refill forecast, cost of ownership.\nFilters by vehicle and fuel type.")
     Component(settings, "SettingsScreen", "settings_screen.dart", "Fuel pricing, per-type currency,\nglobal currency, theme,\nfuel type management, CSV import.")
   }
@@ -327,6 +327,8 @@ flowchart TD
   C4 -->|Tap service entry| I[LogEntryScreen\nService · edit]
   C4 -->|Tap fuel entry| J[LogEntryScreen\nFuel · edit]
   C3 -->|Tap maintenance card| K[MaintenanceScreen]
+  C3 -->|Mark done| D
+  K -->|Mark done| D
 
   H -->|FAB| L[AddVehicleScreen]
   H -->|Tap vehicle| M[EditVehicleScreen]
@@ -413,6 +415,8 @@ flowchart TD
 
 ### Maintenance Due Status (`getMaintenanceDueStatus`)
 
+Due targets are entered as repeat intervals ("5,000 km", "6 months") and stored as an absolute `nextDueOdometerKm` and `nextDueDate`. A new entry starts with the interval last used for that vehicle and service type.
+
 Maintenance schedules are keyed by vehicle and normalized service type. If a newer maintenance record exists for the same schedule, older records are treated as superseded history and return `completed` instead of recalculating overdue status from stale due targets.
 
 For the newest schedule record, odometer and date are evaluated independently. The more urgent dimension wins.
@@ -479,6 +483,8 @@ No network packages. No analytics SDKs. No crash reporting SDKs.
 | Log entry screen | `test/screens/log_entry_screen_test.dart` | Fuel and service save, presets, edit mode |
 | Stats screen | `test/screens/stats_screen_test.dart` | Stat sections render without errors |
 | `AppTheme` | `test/theme/app_theme_font_test.dart` | Bundled font loads with runtime fetching disabled |
+| Mark done | `test/screens/mark_done_test.dart` | Follow-up service from Home and Services clears the alert |
+| `service_interval` | `test/utils/service_interval_test.dart` | Month arithmetic for reminders |
 
 ### Running Tests
 
@@ -519,11 +525,13 @@ petrol_log/
 │   │   └── settings_screen.dart
 │   ├── widgets/
 │   │   ├── record_card.dart             # Fuel log display card
-│   │   └── glass_panel.dart             # Glassmorphism container
+│   │   ├── glass_panel.dart             # Glassmorphism container
+│   │   └── repeat_reminder_fields.dart  # "Remind me again" interval choices
 │   ├── theme/
 │   │   └── app_theme.dart               # Material 3 light/dark themes
 │   └── utils/
-│       └── currency_utils.dart          # Currency decimal handling
+│       ├── currency_utils.dart          # Currency decimal handling
+│       └── service_interval.dart        # Month arithmetic for reminders
 ├── test/                                # Mirrors lib/ structure
 │   ├── models/
 │   ├── providers/
@@ -565,6 +573,7 @@ petrol_log/
 
 | Date | Version | Change |
 |---|---|---|
+| 2026-12-12 | 1.0.0+13 | Service logging: repeat-interval reminders, "Mark done" on due items, failed saves reveal their error, Services screen keeps the chosen vehicle. |
 | 2026-12-12 | 1.0.0+13 | Brought the testing strategy and directory reference up to date with the code. |
 | 2026-12-12 | 1.0.0+13 | Google Play prep: Android application ID `com.siddhu.petrollog`, upload-key signing, adaptive launcher icon, Space Grotesk bundled with runtime font fetching disabled. |
 | 2026-12-05 | 1.0.0+13 | App Store release prep: iOS minimum raised to 15.0 (required by Xcode 27.2), light-mode status bar fix in `AppTheme`, mock screenshots replaced by real simulator captures, screenshot and listing generation removed from the asset script. |
