@@ -1,7 +1,7 @@
 # Vehicle Logbook – Technical Architecture
 
 > **Last updated:** 2026-12-12
-> **Version:** 1.0.0+13
+> **Version:** 1.0.0+14
 > **Stack:** Flutter (Dart 3.0+) · Provider · SharedPreferences
 
 ---
