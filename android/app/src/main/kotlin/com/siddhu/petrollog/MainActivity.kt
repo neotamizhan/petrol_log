@@ -1,4 +1,4 @@
-package com.example.petrol_log
+package com.siddhu.petrollog
 
 import io.flutter.embedding.android.FlutterActivity
 

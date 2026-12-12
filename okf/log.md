@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-12
+* **Update**: [Testing strategy](/reference/testing-strategy.md) now lists the storage, screen and theme tests.
+* **Update**: Google Play prep — the [platform build matrix](/reference/platform-build-matrix.md) records the Android application ID, API levels and upload-key signing; the [dependency inventory](/reference/dependencies.md) notes that the font is now bundled.
+
 ## 2026-12-05
 * **Update**: App Store release prep (1.0.0+13) — the [platform build matrix](/reference/platform-build-matrix.md) now records the iOS 15.0 minimum and the registered bundle ID.
 

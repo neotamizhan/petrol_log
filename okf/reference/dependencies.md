@@ -4,7 +4,7 @@ title: Dependency Inventory
 description: The Dart/Flutter packages the app depends on, and why — no network, analytics, or crash-reporting SDKs.
 resource: https://github.com/neotamizhan/petrol_log/blob/main/pubspec.yaml
 tags: [reference, dependencies]
-timestamp: 2026-06-21T00:00:00Z
+timestamp: 2026-12-12T00:00:00Z
 ---
 
 # Runtime
@@ -13,7 +13,7 @@ timestamp: 2026-06-21T00:00:00Z
 |---|---|---|
 | `provider` | ^6.1.1 | Reactive state management (ChangeNotifier) — see [RecordsProvider](/state/records-provider.md) |
 | `shared_preferences` | ^2.2.2 | On-device key-value persistence — see [Storage Keys](/reference/storage-keys.md) |
-| `google_fonts` | ^8.1.0 | Space Grotesk typography |
+| `google_fonts` | ^8.1.0 | Space Grotesk typography, bundled in `assets/fonts/` with runtime fetching disabled |
 | `intl` | ^0.20.2 | Date/number formatting, localization |
 | `csv` | ^8.0.0 | CSV parsing for [import](/services/import-service.md) |
 | `file_picker` | ^11.0.2 | Cross-platform file selection dialog |
