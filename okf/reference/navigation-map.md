@@ -30,3 +30,7 @@ tap a vehicle → [EditVehicleScreen](/screens/edit-vehicle-screen.md). From
 [MaintenanceScreen](/screens/maintenance-screen.md): the FAB and history rows open the
 [LogEntryScreen](/screens/log-entry.md) in service mode. Save/Delete actions return to the
 originating hub.
+
+# Citations
+
+[1] [ARCHITECTURE.md §7](https://github.com/neotamizhan/petrol_log/blob/main/docs/ARCHITECTURE.md)

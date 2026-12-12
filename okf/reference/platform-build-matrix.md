@@ -36,3 +36,7 @@ dart format lib test      # format before commit
 
 The public product website and store-review legal pages (privacy, support, terms,
 data-control) are static HTML/CSS under `docs/`. See [Testing Strategy](/reference/testing-strategy.md).
+
+# Citations
+
+[1] [ARCHITECTURE.md §10](https://github.com/neotamizhan/petrol_log/blob/main/docs/ARCHITECTURE.md)

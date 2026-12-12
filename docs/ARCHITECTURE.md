@@ -1,8 +1,5 @@
 # Vehicle Logbook – Technical Architecture
 
-> **Frozen snapshot, no longer updated (2026-12-12).** Current documentation is the
-> [`okf/` bundle](../okf/index.md).
-
 > **Last updated:** 2026-12-12
 > **Version:** 1.0.0+13
 > **Stack:** Flutter (Dart 3.0+) · Provider · SharedPreferences
@@ -478,6 +475,10 @@ No network packages. No analytics SDKs. No crash reporting SDKs.
 | `RecordsProvider` | `test/providers/records_provider_test.dart` | Analytics, filtering, CRUD, fuel-type currency resolution |
 | `ImportService` | `test/services/import_service_test.dart` | Date format variants, edge cases |
 | `CurrencyUtils` | `test/utils/currency_utils_test.dart` | Decimal places, formatting |
+| `StorageService` | `test/services/storage_service_test.dart` | Per-fill price backfill migration |
+| Log entry screen | `test/screens/log_entry_screen_test.dart` | Fuel and service save, presets, edit mode |
+| Stats screen | `test/screens/stats_screen_test.dart` | Stat sections render without errors |
+| `AppTheme` | `test/theme/app_theme_font_test.dart` | Bundled font loads with runtime fetching disabled |
 
 ### Running Tests
 
@@ -502,7 +503,7 @@ petrol_log/
 │   │   ├── vehicle.dart                 # Vehicle entity
 │   │   └── maintenance_record.dart      # Service/maintenance event
 │   ├── providers/
-│   │   └── records_provider.dart        # Central state (1110 lines)
+│   │   └── records_provider.dart        # Central state (about 1200 lines)
 │   ├── services/
 │   │   ├── storage_service.dart         # SharedPreferences CRUD + migrations
 │   │   └── import_service.dart          # CSV import with file picker
@@ -526,13 +527,16 @@ petrol_log/
 ├── test/                                # Mirrors lib/ structure
 │   ├── models/
 │   ├── providers/
+│   ├── screens/
 │   ├── services/
+│   ├── theme/
 │   └── utils/
-├── assets/                             # App icons, branding and the bundled font
+├── assets/                             # App icons, branding and the bundled font (fonts/)
 ├── tools/
 │   ├── generate_app_store_assets.py    # Icon and launch image generator
 │   └── create_upload_keystore.sh       # Google Play upload key (run by the owner)
-├── output/app_store/                   # Icons, simulator screenshots, listing text
+├── output/app_store/                   # App Store icons, screenshots, listing text
+├── output/play_store/                  # Google Play graphics, listing and console steps
 ├── android/ ios/ macos/ web/           # Platform-specific native config
 ├── docs/
 │   ├── index.html                      # GitHub Pages product landing page
@@ -544,11 +548,14 @@ petrol_log/
 │   ├── robots.txt
 │   ├── sitemap.xml
 │   ├── assets/                         # Site CSS, app icon, store screenshots
+│   ├── specs/                          # Feature specs
+│   ├── superpowers/plans/              # Implementation plans
 │   └── ARCHITECTURE.md                 # This file
+├── okf/                                # Agent-facing documentation bundle
 ├── pubspec.yaml
 ├── analysis_options.yaml
 ├── AGENTS.md                           # Repo guidelines for AI agents
-├── CLAUDE.md                           # Cost-optimization guidelines
+├── CLAUDE.md                           # Instructions for Claude: constraints and doc rules
 └── README.md                           # Product overview
 ```
 
@@ -558,6 +565,7 @@ petrol_log/
 
 | Date | Version | Change |
 |---|---|---|
+| 2026-12-12 | 1.0.0+13 | Brought the testing strategy and directory reference up to date with the code. |
 | 2026-12-12 | 1.0.0+13 | Google Play prep: Android application ID `com.siddhu.petrollog`, upload-key signing, adaptive launcher icon, Space Grotesk bundled with runtime font fetching disabled. |
 | 2026-12-05 | 1.0.0+13 | App Store release prep: iOS minimum raised to 15.0 (required by Xcode 27.2), light-mode status bar fix in `AppTheme`, mock screenshots replaced by real simulator captures, screenshot and listing generation removed from the asset script. |
 | 2026-06-21 | 1.0.0+3 | Added per-fill pricing: `FillRecord.pricePerLiter` (nullable), an editable Price/litre field on the Log screen (defaulted from the last fill), `getFuelPriceForRecord` now prefers the per-fill price, and `_migrateFillRecordPrices` freezes legacy volumes. Kills the recurring "edit price in Settings" tax and stops price edits rewriting historical volumes. |

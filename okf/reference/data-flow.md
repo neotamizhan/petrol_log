@@ -30,3 +30,7 @@ When the driver saves a record:
 `_filteredRecordsByFuelTypeAndVehicle()` applies vehicle and fuel-type filters together
 and backs every analytics method. `null` / `'all'` means no filter on that dimension; a
 specific ID filters to matching records.
+
+# Citations
+
+[1] [ARCHITECTURE.md §6](https://github.com/neotamizhan/petrol_log/blob/main/docs/ARCHITECTURE.md)

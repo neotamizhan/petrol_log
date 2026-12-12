@@ -1,7 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-12
-* **Update**: This bundle is now the only maintained documentation; `docs/ARCHITECTURE.md` is frozen. Updated the [maintenance convention](/reference/documentation-maintenance.md) and removed concept citations that pointed at the snapshot.
+* **Update**: [Testing strategy](/reference/testing-strategy.md) now lists the storage, screen and theme tests.
 * **Update**: Google Play prep — the [platform build matrix](/reference/platform-build-matrix.md) records the Android application ID, API levels and upload-key signing; the [dependency inventory](/reference/dependencies.md) notes that the font is now bundled.
 
 ## 2026-12-05

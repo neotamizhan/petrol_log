@@ -23,14 +23,19 @@ Build, test and style rules are in `AGENTS.md`.
   commit `android/key.properties` or a keystore.
 - **Cost.** Prefer the simplest solution with no recurring infrastructure cost.
 
-## Keep OKF current
+## Keep the docs current
 
-`okf/` is the only documentation to maintain alongside code. `docs/ARCHITECTURE.md` is a
-frozen snapshot: do not update it.
+Two docs describe the app and must not drift apart: `docs/ARCHITECTURE.md` for people and
+`okf/` for agents. Read OKF; open the architecture doc only when you are updating it.
 
-In the same commit as the code, update `okf/` when you add, change or remove a model,
-field, storage key, screen, route, provider method, algorithm, service, migration,
-dependency, platform or build command, or reorganise directories.
+Update both in the same commit as the code when you add, change or remove a model, field,
+storage key, screen, route, provider method, algorithm, service, migration, dependency,
+platform or build command, or reorganise directories.
+
+For `docs/ARCHITECTURE.md`, follow the section table in `AGENTS.md`, update the
+`Last updated` date and add a changelog row.
+
+For `okf/`:
 
 1. Edit the affected concept file and bump its `timestamp`. A new concept goes under the
    matching subdirectory and needs a non-empty `type` in its frontmatter.
