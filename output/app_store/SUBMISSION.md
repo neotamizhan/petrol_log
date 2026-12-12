@@ -1,4 +1,4 @@
-# Submitting 1.0.0 (13) to the App Store
+# Submitting 1.0.0 (14) to the App Store
 
 Do not delete the expired TestFlight app from your phone. Your records live only inside it.
 Install the App Store version over it.
@@ -21,7 +21,7 @@ Open the existing app record (the one TestFlight used) and fill in:
 - [ ] Age rating questionnaire
 - [ ] Pricing and Availability: Free, and the countries you want
 - [ ] EU Digital Services Act trader status (your declaration; if you declare as a trader, your contact details are shown publicly in the EU)
-- [ ] Build: select 13 once processing finishes
+- [ ] Build: select 14 once processing finishes
 - [ ] App Review information: your contact details, sign-in not required, notes from the listing file
 - [ ] Release: manual or automatic after approval
 - [ ] Add for Review, then Submit
