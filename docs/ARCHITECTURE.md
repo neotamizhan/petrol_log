@@ -1,6 +1,6 @@
 # Vehicle Logbook – Technical Architecture
 
-> **Last updated:** 2026-12-05
+> **Last updated:** 2026-12-12
 > **Version:** 1.0.0+13
 > **Stack:** Flutter (Dart 3.0+) · Provider · SharedPreferences
 
@@ -431,13 +431,15 @@ For the newest schedule record, odometer and date are evaluated independently. T
 
 | Platform | Status | Build Command |
 |---|---|---|
-| Android | Supported | `flutter build apk --release` |
+| Android | Supported (min API 24, target API 36, `com.siddhu.petrollog`) | `flutter build appbundle --release` |
 | iOS | Supported (iOS 15.0+, `com.siddhu.petrollog`) | `flutter build ipa --release` |
 | macOS | Supported | `flutter build macos --release` |
 | Web | Supported | `flutter build web --release` |
 | GitHub Pages product site | Supported | Static site served from `docs/` |
 
 All app platforms share the same Dart codebase. Platform-specific folders (`android/`, `ios/`, `macos/`, `web/`) contain only native configuration. The public product website and store-review legal pages are static HTML/CSS under `docs/` for GitHub Pages hosting.
+
+Android release builds are signed with the upload key named in `android/key.properties` (not in git), created by `tools/create_upload_keystore.sh`. Without that file they fall back to the debug key, which Google Play rejects.
 
 ---
 
@@ -447,7 +449,7 @@ All app platforms share the same Dart codebase. Platform-specific folders (`andr
 |---|---|---|
 | `provider` | ^6.1.1 | Reactive state management (ChangeNotifier) |
 | `shared_preferences` | ^2.2.2 | On-device key-value persistence |
-| `google_fonts` | ^8.1.0 | Space Grotesk typography |
+| `google_fonts` | ^8.1.0 | Space Grotesk typography, loaded only from `assets/fonts/` (runtime fetching disabled) |
 | `intl` | ^0.20.2 | Date/number formatting, localization |
 | `csv` | ^8.0.0 | CSV parsing for historical import |
 | `file_picker` | ^11.0.2 | Cross-platform file selection dialog |
@@ -523,9 +525,10 @@ petrol_log/
 │   ├── providers/
 │   ├── services/
 │   └── utils/
-├── assets/                             # App icons and branding
+├── assets/                             # App icons, branding and the bundled font
 ├── tools/
-│   └── generate_app_store_assets.py    # Icon and launch image generator
+│   ├── generate_app_store_assets.py    # Icon and launch image generator
+│   └── create_upload_keystore.sh       # Google Play upload key (run by the owner)
 ├── output/app_store/                   # Icons, simulator screenshots, listing text
 ├── android/ ios/ macos/ web/           # Platform-specific native config
 ├── docs/
@@ -552,6 +555,7 @@ petrol_log/
 
 | Date | Version | Change |
 |---|---|---|
+| 2026-12-12 | 1.0.0+13 | Google Play prep: Android application ID `com.siddhu.petrollog`, upload-key signing, adaptive launcher icon, Space Grotesk bundled with runtime font fetching disabled. |
 | 2026-12-05 | 1.0.0+13 | App Store release prep: iOS minimum raised to 15.0 (required by Xcode 27.2), light-mode status bar fix in `AppTheme`, mock screenshots replaced by real simulator captures, screenshot and listing generation removed from the asset script. |
 | 2026-06-21 | 1.0.0+3 | Added per-fill pricing: `FillRecord.pricePerLiter` (nullable), an editable Price/litre field on the Log screen (defaulted from the last fill), `getFuelPriceForRecord` now prefers the per-fill price, and `_migrateFillRecordPrices` freezes legacy volumes. Kills the recurring "edit price in Settings" tax and stops price edits rewriting historical volumes. |
 | 2026-06-21 | 1.0.0+3 | Surfaced this month's spend on the Home care panel (replacing the log-entry count). |

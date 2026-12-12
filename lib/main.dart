@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'providers/records_provider.dart';
 import 'services/storage_service.dart';
@@ -7,6 +8,8 @@ import 'theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The font ships in assets/fonts; the app never goes to the network for it.
+  GoogleFonts.config.allowRuntimeFetching = false;
 
   final storageService = StorageService();
   await storageService.init();

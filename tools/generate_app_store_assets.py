@@ -237,9 +237,63 @@ def generate_icon_files() -> Image.Image:
 
     save_ios_icons(master)
     save_android_and_web_icons(master)
+    save_android_adaptive_icons()
     save_macos_icons(master)
     save_launch_images(master, master_rgba)
     return master
+
+
+def save_android_adaptive_icons() -> None:
+    """Android 8+ icon: white/amber glyph layered over a solid teal background.
+
+    The launcher masks the icon itself, so the source's rounded square is
+    removed and the glyph is kept inside the 66dp safe zone of the 108dp layer.
+    """
+    res = ROOT / "android" / "app" / "src" / "main" / "res"
+    with Image.open(SOURCE_ICON_PATH) as source:
+        glyph = source.convert("RGB").crop((150, 230, 1080, 1060))
+    teal = glyph.getpixel((5, 5))
+
+    # Teal has almost no red while white and amber are nearly full red.
+    alpha = glyph.getchannel("R").point(lambda r: max(0, min(255, (r - 60) * 255 // 170)))
+    solid = Image.new("RGB", glyph.size)
+    solid.putdata(
+        [
+            (255, 171, 52) if b < 170 else (248, 248, 248)
+            for _, _, b in glyph.getdata()
+        ]
+    )
+    foreground = solid.convert("RGBA")
+    foreground.putalpha(alpha)
+    foreground = foreground.crop(alpha.getbbox())
+
+    for density, size in (("mdpi", 108), ("hdpi", 162), ("xhdpi", 216), ("xxhdpi", 324), ("xxxhdpi", 432)):
+        width = round(size * 52 / 108)
+        height = round(width * foreground.height / foreground.width)
+        layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        layer.paste(
+            foreground.resize((width, height), Image.LANCZOS),
+            ((size - width) // 2, (size - height) // 2),
+        )
+        layer.save(res / f"mipmap-{density}" / "ic_launcher_foreground.png")
+
+    (res / "mipmap-anydpi-v26").mkdir(exist_ok=True)
+    (res / "mipmap-anydpi-v26" / "ic_launcher.xml").write_text(
+        '''<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+    <monochrome android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>
+'''
+    )
+    (res / "values" / "ic_launcher_background.xml").write_text(
+        '''<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#%02X%02X%02X</color>
+</resources>
+''' % teal
+    )
 
 
 def main() -> None:
